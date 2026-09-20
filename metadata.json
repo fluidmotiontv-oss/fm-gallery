@@ -1,0 +1,6 @@
+{
+  "name": "Fluid Motion Gallery",
+  "description": "An immersive 3D WebGL theme park gallery for the Fluid Motion of the Future ebook.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
