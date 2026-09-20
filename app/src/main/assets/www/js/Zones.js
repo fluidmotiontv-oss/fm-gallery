@@ -24,16 +24,67 @@ export class Zones {
         floor.rotation.x = -Math.PI / 2;
         this.scene.add(floor);
 
-        // Foyer
-        this.createZone('foyer', 0, 0, 0x111111);
-        
+        // Decorative Backdrop Panels & Low-Poly Sculptures
+        this.createRoomBackdrop('assets/lowpoly_foyer_obelisk.jpg', 0, -8, 12, 6.75);
+        this.createLowPolyObelisk(0, -3);
+
         // Lotus Nexus
         this.createZone('lotus', 20, 0, 0x001111);
         this.createLotus(20, 0);
+        this.createRoomBackdrop('assets/lowpoly_lotus_nexus.jpg', 20, -8, 12, 6.75);
 
         // The Vault
         this.createZone('vault', -20, 0, 0x110000);
         this.createVaultItem(-20, 0);
+        this.createRoomBackdrop('assets/lowpoly_vault_relic.jpg', -20, -8, 12, 6.75);
+
+        // Dragon Totem pedestal in gallery
+        this.createTotemPedestal(0, 7);
+    }
+
+    createRoomBackdrop(imagePath, x, z, width, height) {
+        const loader = new THREE.TextureLoader();
+        const tex = loader.load(imagePath);
+        const geo = new THREE.PlaneGeometry(width, height);
+        const mat = new THREE.MeshBasicMaterial({ 
+            map: tex, 
+            transparent: true,
+            opacity: 0.95
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x, height / 2, z);
+        this.scene.add(mesh);
+    }
+
+    createLowPolyObelisk(x, z) {
+        const geo = new THREE.ConeGeometry(0.8, 3.5, 4);
+        const mat = new THREE.MeshStandardMaterial({
+            color: 0x00d4ff,
+            roughness: 0.3,
+            metalness: 0.8,
+            flatShading: true,
+            emissive: 0x003344
+        });
+        const obelisk = new THREE.Mesh(geo, mat);
+        obelisk.position.set(x, 1.75, z);
+        this.scene.add(obelisk);
+        this.obelisk = obelisk;
+    }
+
+    createTotemPedestal(x, z) {
+        const loader = new THREE.TextureLoader();
+        const tex = loader.load('assets/lowpoly_dragon_totem.jpg');
+        const boxGeo = new THREE.BoxGeometry(2, 2, 2);
+        const boxMat = new THREE.MeshStandardMaterial({
+            map: tex,
+            roughness: 0.4,
+            metalness: 0.6,
+            flatShading: true
+        });
+        const totem = new THREE.Mesh(boxGeo, boxMat);
+        totem.position.set(x, 1, z);
+        this.scene.add(totem);
+        this.totem = totem;
     }
 
     createZone(id, x, z, color) {
@@ -96,6 +147,13 @@ export class Zones {
         if (this.vaultItem) {
             this.vaultItem.rotation.y += 0.01;
             this.vaultItem.position.y = 1.2 + Math.sin(time * 2) * 0.05;
+        }
+        if (this.obelisk) {
+            this.obelisk.rotation.y += 0.008;
+            this.obelisk.position.y = 1.75 + Math.sin(time * 1.5) * 0.08;
+        }
+        if (this.totem) {
+            this.totem.rotation.y += 0.004;
         }
     }
 }

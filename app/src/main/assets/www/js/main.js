@@ -105,6 +105,18 @@ class App {
             vault: { x: -20, y: 2, z: 10 }
         };
 
+        // Preload low-poly background decorative assets
+        this.roomAssets = {
+            foyer: new Image(),
+            nexus: new Image(),
+            vault: new Image(),
+            totem: new Image()
+        };
+        this.roomAssets.foyer.src = 'assets/lowpoly_foyer_obelisk.jpg';
+        this.roomAssets.nexus.src = 'assets/lowpoly_lotus_nexus.jpg';
+        this.roomAssets.vault.src = 'assets/lowpoly_vault_relic.jpg';
+        this.roomAssets.totem.src = 'assets/lowpoly_dragon_totem.jpg';
+
         // UI Events
         this.setupUI();
         
@@ -286,6 +298,40 @@ class App {
         // Room Visuals
         const centerX = w * 0.5;
         const centerY = horizonY - 40;
+
+        // Render low-poly background decorative asset card
+        const currentArt = this.roomAssets ? this.roomAssets[this.currentRoom] : null;
+        if (currentArt && currentArt.complete && currentArt.naturalWidth > 0) {
+            ctx.save();
+            const cardW = Math.min(w * 0.82, 440);
+            const cardH = cardW * 0.48;
+            const cardX = centerX - cardW / 2;
+            const cardY = centerY - cardH / 2 - 15;
+
+            // Semi-transparent background art plate
+            ctx.globalAlpha = 0.4;
+            ctx.drawImage(currentArt, cardX, cardY, cardW, cardH);
+
+            // Sci-fi low-poly glowing frame
+            const accentColor = this.currentRoom === 'nexus' ? '#ff00aa' : (this.currentRoom === 'vault' ? '#ffaa00' : '#00ffff');
+            ctx.globalAlpha = 0.8;
+            ctx.strokeStyle = accentColor;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(cardX, cardY, cardW, cardH);
+
+            // Tech corner notches
+            const notch = 8;
+            ctx.fillStyle = accentColor;
+            ctx.fillRect(cardX, cardY, notch, 2);
+            ctx.fillRect(cardX, cardY, 2, notch);
+            ctx.fillRect(cardX + cardW - notch, cardY, notch, 2);
+            ctx.fillRect(cardX + cardW - 2, cardY, 2, notch);
+            ctx.fillRect(cardX, cardY + cardH - 2, notch, 2);
+            ctx.fillRect(cardX, cardY + cardH - notch, 2, notch);
+            ctx.fillRect(cardX + cardW - notch, cardY + cardH - 2, notch, 2);
+            ctx.fillRect(cardX + cardW - 2, cardY + cardH - notch, 2, notch);
+            ctx.restore();
+        }
 
         if (this.currentRoom === 'foyer') {
             // Cybernetic Welcome Portal
