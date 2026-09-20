@@ -69,6 +69,47 @@ body, html {
     pointer-events: auto;
 }
 
+#nav-menu {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+}
+
+.nav-btn {
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #fff;
+}
+
+#audio-toggle {
+    transition: all 0.2s ease;
+}
+
+#audio-toggle.muted {
+    border-color: rgba(255, 80, 80, 0.6);
+    color: #ff6b6b;
+    background: rgba(50, 10, 10, 0.6);
+}
+
+@media (max-width: 600px) {
+    #top-bar {
+        top: 12px;
+        right: 10px;
+        gap: 6px;
+    }
+    #nav-menu {
+        top: 12px;
+        left: 10px;
+        gap: 6px;
+    }
+    button {
+        padding: 6px 10px;
+        font-size: 11px;
+    }
+}
+
 button {
     background: rgba(0, 0, 0, 0.5);
     border: 1px solid rgba(0, 255, 255, 0.5);

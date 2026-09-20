@@ -5,13 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Fluid Motion Gallery</title>
     <link rel="stylesheet" href="css/style.css">
-    <!-- Three.js from CDN for simplicity -->
-    <script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+    <!-- Local Three.js and OrbitControls modules for reliable offline loading -->
     <script type="importmap">
         {
             "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+                "three": "./lib/three.module.js",
+                "three/addons/controls/OrbitControls.js": "./lib/OrbitControls.js"
             }
         }
     </script>
@@ -29,8 +28,15 @@
         </div>
 
         <div id="top-bar">
+            <button id="audio-toggle" title="Mute / Unmute Audio">🔊 Mute</button>
             <button id="performance-toggle" title="Toggle High Quality">HQ</button>
             <button id="lang-toggle">EN / JP</button>
+        </div>
+
+        <div id="nav-menu">
+            <button class="nav-btn" data-room="foyer">Lobby</button>
+            <button class="nav-btn" data-room="nexus">Lotus</button>
+            <button class="nav-btn" data-room="vault">Vault</button>
         </div>
 
         <div id="interaction-prompt" class="hidden">
@@ -44,6 +50,7 @@
 
     <canvas id="webgl-canvas"></canvas>
 
+    <script src="js/AudioEngine.js"></script>
     <script type="module" src="js/main.js"></script>
 </body>
 </html>
