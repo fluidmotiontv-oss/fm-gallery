@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" width="140" height="140">
+  <defs>
+    <radialGradient id="plasmaGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="40%" stop-color="#00ffff" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#ff00aa" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glowFilter" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g transform="translate(10, 15)">
+    <!-- Tail with procedural cybernetic segments -->
+    <path d="M 30,70 Q 15,80 5,70 Q 12,60 28,62 Z" fill="#0088cc" stroke="#00ffff" stroke-width="1.5"/>
+    <circle cx="5" cy="70" r="4" fill="#00ffff" filter="url(#glowFilter)"/>
+
+    <!-- Dragon Body -->
+    <ellipse cx="55" cy="65" rx="30" ry="24" fill="#051c2c" stroke="#00d4ff" stroke-width="2"/>
+    <path d="M 40,75 Q 55,85 70,75" stroke="#00ffff" stroke-width="1.5" fill="none" opacity="0.6"/>
+
+    <!-- Holographic Horns -->
+    <path d="M 60,35 Q 52,12 40,16 Q 48,28 55,38 Z" fill="#ff00aa" filter="url(#glowFilter)"/>
+    <path d="M 75,34 Q 85,10 98,14 Q 88,26 80,38 Z" fill="#ff00aa" filter="url(#glowFilter)"/>
+
+    <!-- Head -->
+    <ellipse cx="68" cy="46" rx="26" ry="22" fill="#072b42" stroke="#00ffff" stroke-width="2"/>
+
+    <!-- Luminous Eyes -->
+    <ellipse cx="60" cy="42" rx="5" ry="7" fill="#00ffff" opacity="0.9727892280477044"/>
+    <circle cx="61" cy="40" r="2.5" fill="#ffffff"/>
+    <ellipse cx="78" cy="42" rx="5" ry="7" fill="#00ffff" opacity="0.9727892280477044"/>
+    <circle cx="79" cy="40" r="2.5" fill="#ffffff"/>
+
+    <!-- Snout and Plasma Vent Mouth -->
+    <ellipse cx="76" cy="54" rx="14" ry="14" fill="#020e17" stroke="#00ffff" stroke-width="1.5"/>
+    
+            <circle cx="111" cy="56" r="12" fill="url(#plasmaGlow)" filter="url(#glowFilter)"/>
+        
+
+    <!-- Cybernetic Feet -->
+    <circle cx="42" cy="86" r="6" fill="#00aaff"/>
+    <circle cx="68" cy="86" r="6" fill="#00aaff"/>
+  </g>
+</svg>

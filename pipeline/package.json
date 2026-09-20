@@ -1,0 +1,21 @@
+{
+  "name": "dragon9-asset-pipeline",
+  "version": "1.0.0",
+  "description": "Dragon 9 Asset Architect and Node Orchestration Engine for 'the fluid motion of the future'",
+  "type": "module",
+  "scripts": {
+    "orchestrate": "node orchestrator.js",
+    "generate-cartoon": "node cartoon-generator.js",
+    "all": "node cartoon-generator.js && node orchestrator.js"
+  },
+  "keywords": [
+    "dragon9",
+    "horizon-engine",
+    "solfeggio",
+    "432hz",
+    "elevenlabs",
+    "fluid-motion"
+  ],
+  "author": "fluidmotiontv@gmail.com",
+  "license": "UNLICENSED"
+}

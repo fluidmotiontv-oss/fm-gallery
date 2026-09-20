@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "project": "the fluid motion of the future",
+  "version": "1.0.0-sovereign",
+  "framework": "Dragon 9 Core",
+  "timestamp": "2026-09-20T02:30:00.000Z",
+  "system_parameters": {
+    "harmonic_tuning": {
+      "universal_baseline_hz": 432.0,
+      "solfeggio_frequencies": {
+        "grounding": 174.0,
+        "healing": 285.0,
+        "liberation": 396.0,
+        "transformation": 528.0,
+        "connection": 639.0,
+        "intuition": 741.0,
+        "spiritual_order": 852.0,
+        "divine_consciousness": 963.0
+      },
+      "audio_sample_rate": 48000,
+      "audio_bit_depth": 24,
+      "binaural_beat_carrier_hz": 432.0,
+      "binaural_beat_target_hz": 7.83
+    },
+    "cinematography_aesthetic": {
+      "style": "Atmospheric Sci-Fi / West Coast Fluid Cinematography",
+      "aspect_ratio": "2.39:1",
+      "camera_profile": "Arri Alexa Mini LF, 50mm Cooke Anamorphic /i Full Frame Plus T2.3",
+      "color_grade": "Pacific Twilight, Golden Hour haze, deep teal shadows, bioluminescent cyan/magenta specular highlights, Kodak 5219 subtle 35mm grain",
+      "lighting": "Natural coastal atmospheric diffusion, low-angle sodium-vapor and neon volumetric rim lighting"
+    },
+    "narration_engine": {
+      "provider": "ElevenLabs",
+      "model_id": "eleven_multilingual_v2",
+      "default_voice_id": "21m00Tcm4TlvDq8ikWAM",
+      "voice_settings": {
+        "stability": 0.65,
+        "similarity_boost": 0.85,
+        "style": 0.35,
+        "use_speaker_boost": true
+      }
+    },
+    "node_mesh": {
+      "distribution_protocol": "antiX-sovereign-mesh",
+      "tunnel_transport": "Cloudflare-ZeroTrust-Encrypted",
+      "webhook_endpoint": "https://mesh.dragon9.internal/api/v1/assets/sync",
+      "hmac_algorithm": "sha256"
+    }
+  },
+  "chapters": [
+    {
+      "id": "ch1",
+      "slug": "the-origin",
+      "title": {
+        "en": "The Origin",
+        "jp": "起源"
+      },
+      "room_target": "foyer",
+      "visual_assets": {
+        "hero_keyframe": {
+          "filename": "ch1_hero_origin_anamorphic.png",
+          "target_path": "app/src/main/assets/www/assets/ch1_hero_origin_anamorphic.png",
+          "resolution": { "width": 1920, "height": 804 },
+          "prompt": "Cinematic wide 2.39:1 anamorphic still of a Pacific Northwest coastal research observatory during dense twilight fog. Bioluminescent cyan phytoplankton waves lapping onto dark basalt rock. A lone cybernetic dragon silhouette perched atop a cantilevered concrete structure. Volumetric fog pierced by amber navigational beacons, subtle film grain, photorealistic, Arri Alexa Mini LF, Master Anamorphic lens.",
+          "negative_prompt": "cartoon, oversaturated, low quality, blurry, distorted anatomy, text, watermark, CGI look, plastic skin",
+          "render_passes": ["diffuse", "depth", "normal", "emissive"]
+        },
+        "spatial_skybox": {
+          "filename": "ch1_skybox_twilight.jpg",
+          "target_path": "app/src/main/assets/www/assets/ch1_skybox_twilight.jpg",
+          "resolution": { "width": 4096, "height": 2048 },
+          "prompt": "Equirectangular 360 panorama of misty coastal cliffs at dusk, dark ocean horizon, gentle bioluminescent gradient in sea spray, starry sky emerging through thin atmospheric marine layer.",
+          "negative_prompt": "seams, artifacts, text, oversaturated, daylight"
+        }
+      },
+      "audio_prompt": {
+        "filename": "ch1_soundscape_432hz.wav",
+        "target_path": "app/src/main/assets/www/assets/ch1_soundscape_432hz.wav",
+        "tuning_hz": 432.0,
+        "secondary_frequency_hz": 174.0,
+        "duration_seconds": 180,
+        "prompt_description": "Subtle deep ocean swell combined with a resonant 432Hz sine wave and 174Hz grounding Solfeggio acoustic baseline. Ambient hydrophone texture, modular analog synthesizer pad slowly filtering through low-pass cutoff at 0.05Hz LFO, warm tape warmth, no harsh transients.",
+        "synthesis_type": "binaural_harmonic_ambient"
+      },
+      "narration": {
+        "filename": "ch1_narration_en.mp3",
+        "target_path": "app/src/main/assets/www/assets/ch1_narration_en.mp3",
+        "language": "en",
+        "voice_id": "21m00Tcm4TlvDq8ikWAM",
+        "script_text": "Before the architecture crystallized, there was only fluid motion. An untamed sea of frequency where consciousness first learned to ripple. Welcome to the threshold of the Dragon 9 horizon.",
+        "parameters": {
+          "stability": 0.68,
+          "similarity_boost": 0.88,
+          "style": 0.30,
+          "speaking_rate": 0.92
+        }
+      }
+    },
+    {
+      "id": "ch2",
+      "slug": "kinetic-synthesis",
+      "title": {
+        "en": "Kinetic Synthesis",
+        "jp": "動的合成"
+      },
+      "room_target": "nexus",
+      "visual_assets": {
+        "hero_keyframe": {
+          "filename": "ch2_hero_kinetic_lotus.png",
+          "target_path": "app/src/main/assets/www/assets/ch2_hero_kinetic_lotus.png",
+          "resolution": { "width": 1920, "height": 804 },
+          "prompt": "Cinematic 2.39:1 widescreen shot of a futuristic sacred geometry lotus nexus in a serene water sanctuary. Holographic neon pink and cyan plasma rings rotating in harmonic synchronization. Wet obsidian floor reflecting dynamic procedural light ripples. West Coast twilight architectural cinematography, anamorphic lens flare, Kodak 5219 texture.",
+          "negative_prompt": "jagged edges, noisy render, low resolution, amateur, overexposed, blown out highlights",
+          "render_passes": ["diffuse", "depth", "roughness", "bloom_mask"]
+        },
+        "lotus_petal_texture": {
+          "filename": "ch2_lotus_petal_specular.png",
+          "target_path": "app/src/main/assets/www/assets/ch2_lotus_petal_specular.png",
+          "resolution": { "width": 1024, "height": 1024 },
+          "prompt": "Translucent iridescent glass petal texture with micro-etched cybernetic circuitry traces, emissive pink core gradient, normal map relief.",
+          "negative_prompt": "flat, opaque, raster artifacts"
+        }
+      },
+      "audio_prompt": {
+        "filename": "ch2_soundscape_528hz.wav",
+        "target_path": "app/src/main/assets/www/assets/ch2_soundscape_528hz.wav",
+        "tuning_hz": 528.0,
+        "secondary_frequency_hz": 432.0,
+        "duration_seconds": 210,
+        "prompt_description": "528Hz Solfeggio frequency of transformation and DNA repair. Gentle crystal singing bowl harmonics layered over a warm Rhodes electric piano in 432Hz temperament. Rhythmic water droplet echoes tuned in pentatonic scale.",
+        "synthesis_type": "lotus_frequency_healer"
+      },
+      "narration": {
+        "filename": "ch2_narration_en.mp3",
+        "target_path": "app/src/main/assets/www/assets/ch2_narration_en.mp3",
+        "language": "en",
+        "voice_id": "21m00Tcm4TlvDq8ikWAM",
+        "script_text": "In the Lotus Nexus, sound and form become interchangeable. Touch the frequency; let the resonance untangle static reasoning and awaken procedural flow.",
+        "parameters": {
+          "stability": 0.62,
+          "similarity_boost": 0.85,
+          "style": 0.38,
+          "speaking_rate": 0.90
+        }
+      }
+    },
+    {
+      "id": "ch3",
+      "slug": "quantum-horizon",
+      "title": {
+        "en": "Quantum Horizon",
+        "jp": "量子ホライズン"
+      },
+      "room_target": "vault",
+      "visual_assets": {
+        "hero_keyframe": {
+          "filename": "ch3_hero_vault_pedestal.png",
+          "target_path": "app/src/main/assets/www/assets/ch3_hero_vault_pedestal.png",
+          "resolution": { "width": 1920, "height": 804 },
+          "prompt": "Cinematic shot inside a sovereign cryptographic vault chamber. Floating golden holographic tome 'Keys to the Book' hovering above an anti-gravity pedestal. Volumetric golden amber god-rays cutting through dark brutalist stone chamber. Golden dust motes floating in suspension, high dynamic range, 35mm film aesthetic.",
+          "negative_prompt": "cheap 3D, oversaturated yellow, bad lighting, watermark, blurry",
+          "render_passes": ["diffuse", "depth", "metallic", "ambient_occlusion"]
+        },
+        "license_badge": {
+          "filename": "ch3_license_emblem.png",
+          "target_path": "app/src/main/assets/www/assets/ch3_license_emblem.png",
+          "resolution": { "width": 512, "height": 512 },
+          "prompt": "Cryptographic golden seal with embedded dragon eye emblem and sovereign mesh blockchain runes, vector precision with metallic micro-reflections.",
+          "negative_prompt": "pixelated, raster blur, off-center"
+        }
+      },
+      "audio_prompt": {
+        "filename": "ch3_soundscape_639hz.wav",
+        "target_path": "app/src/main/assets/www/assets/ch3_soundscape_639hz.wav",
+        "tuning_hz": 639.0,
+        "secondary_frequency_hz": 432.0,
+        "duration_seconds": 240,
+        "prompt_description": "639Hz Solfeggio frequency of harmonic interconnection and sovereign trust. Resonant bronze Tibetan singing bowls, ethereal shimmer reverb tail, 432Hz baseline drone with gentle sub-octave modulation.",
+        "synthesis_type": "sovereign_vault_resonance"
+      },
+      "narration": {
+        "filename": "ch3_narration_en.mp3",
+        "target_path": "app/src/main/assets/www/assets/ch3_narration_en.mp3",
+        "language": "en",
+        "voice_id": "21m00Tcm4TlvDq8ikWAM",
+        "script_text": "The Vault guards the immutable key. Here, access is not leased from distant corporate clouds—it is anchored on sovereign nodes, sealed by the Dragon 9 protocol.",
+        "parameters": {
+          "stability": 0.70,
+          "similarity_boost": 0.90,
+          "style": 0.28,
+          "speaking_rate": 0.88
+        }
+      }
+    }
+  ],
+  "special_modules": {
+    "desktop_dragon_buddy": {
+      "character_name": "Dragon 9 Buddy",
+      "model_type": "2D/3D Hybrid Procedural Companion",
+      "spritesheet": {
+        "filename": "dragon_buddy_spritesheet.png",
+        "target_path": "app/src/main/assets/www/assets/dragon_buddy_spritesheet.png",
+        "frame_width": 128,
+        "frame_height": 128,
+        "total_frames": 16,
+        "animations": {
+          "idle": [0, 1, 2, 3],
+          "crawl": [4, 5, 6, 7],
+          "spit_plasma": [8, 9, 10, 11],
+          "celebrate": [12, 13, 14, 15]
+        },
+        "style": "Cyberpunk Chibi Dragon with glowing cyan horns, procedural particle tail, and expressive luminous eyes"
+      },
+      "plasma_effects": {
+        "blend_mode": "AdditiveBlending",
+        "particle_count": 64,
+        "base_color_hex": "#00ffff",
+        "plasma_core_hex": "#ffffff"
+      }
+    },
+    "ruthless_logic_arena": {
+      "mode": "Adversarial Philosophical Socratic Debate",
+      "persona": "Dragon 9 Inquisitor",
+      "fallacy_scanner": ["ad_hominem", "strawman", "false_dilemma", "appeal_to_authority", "circular_reasoning"],
+      "ambience_frequency_hz": 174.0
+    }
+  },
+  "asset_verification_manifest": {
+    "total_visual_assets": 6,
+    "total_audio_assets": 3,
+    "total_narration_assets": 3,
+    "total_special_assets": 2,
+    "required_directories": [
+      "app/src/main/assets/www/assets",
+      "app/src/main/assets/www/assets/generated",
+      "app/src/main/assets/www/assets/audio",
+      "app/src/main/assets/www/assets/narration",
+      "app/src/main/assets/www/assets/sprites"
+    ]
+  }
+}

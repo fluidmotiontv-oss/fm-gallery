@@ -1,0 +1,14 @@
+{
+  "name": "Dragon 9 Procedural Plasma Emitter",
+  "version": "1.0",
+  "max_particles": 128,
+  "lifetime_ms": 1200,
+  "color_ramp": [
+    "#ffffff",
+    "#00ffff",
+    "#ff00aa",
+    "rgba(0, 255, 255, 0)"
+  ],
+  "turbulence_noise_frequency": 0.15,
+  "cursor_tracking_damping": 0.08
+}
