@@ -1,5 +1,5 @@
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as THREE from '../lib/three.module.js';
+import { OrbitControls } from '../lib/OrbitControls.js';
 import { PerformanceMonitor } from './PerformanceMonitor.js';
 import { Guardian } from './Guardian.js';
 import { Zones } from './Zones.js';
@@ -27,61 +27,76 @@ class App {
         this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
         this.camera.position.set(0, 2, 10);
 
-        // Attempt WebGL renderer creation with graceful fallback
-        const perfSettings = this.perf.getSettings();
-        try {
-            this.renderer = new THREE.WebGLRenderer({
-                canvas: this.canvas,
-                antialias: false,
-                powerPreference: "default",
-                alpha: false
-            });
-            this.renderer.setSize(window.innerWidth, window.innerHeight);
-            this.renderer.setPixelRatio(perfSettings.pixelRatio);
-            this.hasWebGL = true;
-            console.log("WebGLRenderer initialized successfully.");
-        } catch (err) {
-            console.warn("WebGL unavailable; enabling resilient 2D Canvas spatial renderer:", err);
+        // Check if Canvas 2D fallback is forced (e.g. emulator without hardware DRI rendernode)
+        const urlParams = new URLSearchParams(window.location.search);
+        const forceCanvas2d = urlParams.get('renderer') === 'canvas2d' ||
+            (typeof window.AndroidBridge !== 'undefined' && window.AndroidBridge.isCanvas2dForced && window.AndroidBridge.isCanvas2dForced());
+
+        if (forceCanvas2d) {
+            console.log("Canvas2D spatial renderer mode enabled (bypassing Mesa DRI probe).");
             this.hasWebGL = false;
             this.renderer = null;
             this.canvas.width = window.innerWidth;
             this.canvas.height = window.innerHeight;
             this.ctx2d = this.canvas.getContext('2d');
-        }
-
-        if (this.hasWebGL) {
-            this.canvas.addEventListener('webglcontextlost', (e) => {
-                e.preventDefault();
-                console.warn("WebGL context lost - switching to fallback loop");
-                this.hasWebGL = false;
-            }, false);
-
-            this.canvas.addEventListener('webglcontextrestored', () => {
-                console.log("WebGL context restored");
-                this.hasWebGL = true;
-            }, false);
-
-            // Controls
-            this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-            this.controls.enableDamping = true;
-            this.controls.maxPolarAngle = Math.PI / 2;
-            this.controls.minDistance = 2;
-            this.controls.maxDistance = 30;
-
-            // Lighting
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
-            this.scene.add(ambientLight);
-
-            const pointLight = new THREE.PointLight(0x00ffff, 2, 50);
-            pointLight.position.set(0, 10, 0);
-            this.scene.add(pointLight);
-
-            // Systems
-            this.zones = new Zones(this.scene);
             this.guardian = new Guardian(this.scene);
         } else {
-            // Standalone Guardian for dialog in fallback mode
-            this.guardian = new Guardian(this.scene);
+            // Attempt WebGL renderer creation with graceful fallback
+            const perfSettings = this.perf.getSettings();
+            try {
+                this.renderer = new THREE.WebGLRenderer({
+                    canvas: this.canvas,
+                    antialias: false,
+                    powerPreference: "default",
+                    alpha: false
+                });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(perfSettings.pixelRatio);
+                this.hasWebGL = true;
+                console.log("WebGLRenderer initialized successfully.");
+            } catch (err) {
+                console.warn("WebGL unavailable; enabling resilient 2D Canvas spatial renderer:", err);
+                this.hasWebGL = false;
+                this.renderer = null;
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+                this.ctx2d = this.canvas.getContext('2d');
+            }
+
+            if (this.hasWebGL) {
+                this.canvas.addEventListener('webglcontextlost', (e) => {
+                    e.preventDefault();
+                    console.warn("WebGL context lost - switching to fallback loop");
+                    this.hasWebGL = false;
+                }, false);
+
+                this.canvas.addEventListener('webglcontextrestored', () => {
+                    console.log("WebGL context restored");
+                    this.hasWebGL = true;
+                }, false);
+
+                // Controls
+                this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+                this.controls.enableDamping = true;
+                this.controls.maxPolarAngle = Math.PI / 2;
+                this.controls.minDistance = 2;
+                this.controls.maxDistance = 30;
+
+                // Lighting
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+                this.scene.add(ambientLight);
+
+                const pointLight = new THREE.PointLight(0x00ffff, 2, 50);
+                pointLight.position.set(0, 10, 0);
+                this.scene.add(pointLight);
+
+                // Systems
+                this.zones = new Zones(this.scene);
+                this.guardian = new Guardian(this.scene);
+            } else {
+                // Standalone Guardian for dialog in fallback mode
+                this.guardian = new Guardian(this.scene);
+            }
         }
 
         this.roomCoordinates = {

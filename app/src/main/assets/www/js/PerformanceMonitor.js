@@ -7,40 +7,19 @@ export class PerformanceMonitor {
 
     detectHardware() {
         try {
-            const canvas = document.createElement('canvas');
-            const gl = canvas.getContext('webgl', { powerPreference: 'default' }) || canvas.getContext('experimental-webgl');
-            
-            if (!gl) {
-                this.tier = 'low';
-                this.hq = false;
-                return;
-            }
+            const ua = navigator.userAgent.toLowerCase();
+            const cores = navigator.hardwareConcurrency || 4;
 
-            const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-            if (debugInfo) {
-                const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL).toLowerCase();
-                console.log("Renderer detected:", renderer);
-                
-                // Detection for software, emulation, llvmpipe, or budget mobile chipsets
-                if (renderer.includes('llvmpipe') || renderer.includes('swiftshader') || renderer.includes('software') || renderer.includes('mesa')) {
-                    this.tier = 'low';
-                } else if (renderer.includes('mali-4') || renderer.includes('mali-t') || renderer.includes('adreno (tm) 3') || renderer.includes('adreno (tm) 4')) {
-                    this.tier = 'low';
-                } else if (renderer.includes('adreno (tm) 5') || renderer.includes('mali-g')) {
-                    this.tier = 'medium';
-                } else {
-                    this.tier = 'high';
-                }
-            }
-
-            // Immediately release probe context so MESA doesn't hold open DRI file descriptors
-            const loseExt = gl.getExtension('WEBGL_lose_context');
-            if (loseExt) {
-                loseExt.loseContext();
+            // In mobile WebView / container environments, use a balanced medium tier
+            if (ua.includes('android') || cores <= 4) {
+                this.tier = 'medium';
+                this.hq = true;
+            } else {
+                this.tier = 'high';
+                this.hq = true;
             }
         } catch (err) {
-            console.warn("WebGL tier probe warning:", err);
-            this.tier = 'low';
+            this.tier = 'medium';
         }
 
         // Apply initial settings based on tier
