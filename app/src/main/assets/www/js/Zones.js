@@ -6,6 +6,19 @@ export class ThemeParkZones {
         this.zonesGroup = new THREE.Group();
         this.scene.add(this.zonesGroup);
         this.interactiveObjects = [];
+        this.textureLoader = new THREE.TextureLoader();
+
+        // Load Sovereign Asset Textures
+        this.textures = {
+            ch1: this.textureLoader.load('assets/ch1_hero_origin_anamorphic.png'),
+            ch2: this.textureLoader.load('assets/ch2_hero_kinetic_lotus.png'),
+            ch3: this.textureLoader.load('assets/ch3_hero_vault_pedestal.png'),
+            license: this.textureLoader.load('assets/ch3_license_emblem.png'),
+            foyerTotem: this.textureLoader.load('assets/lowpoly_foyer_obelisk.jpg'),
+            lotusNexus: this.textureLoader.load('assets/lowpoly_lotus_nexus.jpg'),
+            vaultRelic: this.textureLoader.load('assets/lowpoly_vault_relic.jpg'),
+            dragonTotem: this.textureLoader.load('assets/lowpoly_dragon_totem.jpg')
+        };
 
         this.buildAllZones();
     }
@@ -40,17 +53,74 @@ export class ThemeParkZones {
         this.zonesGroup.add(grid);
     }
 
+    createGalleryDisplayPane(x, y, z, rotY, texture, assetId, emissiveColor = 0x00ffff, width = 5.6, height = 2.8) {
+        const group = new THREE.Group();
+        group.position.set(x, y, z);
+        group.rotation.y = rotY;
+
+        // Front Artwork Display Screen
+        const paneGeo = new THREE.PlaneGeometry(width, height);
+        const paneMat = new THREE.MeshStandardMaterial({
+            map: texture,
+            roughness: 0.2,
+            metalness: 0.3,
+            emissive: emissiveColor,
+            emissiveIntensity: 0.25,
+            side: THREE.DoubleSide
+        });
+        const pane = new THREE.Mesh(paneGeo, paneMat);
+        pane.userData = { type: 'sovereignAsset', assetId: assetId, interactive: true };
+        group.add(pane);
+        this.interactiveObjects.push(pane);
+
+        // Frame back & borders
+        const frameGeo = new THREE.BoxGeometry(width + 0.3, height + 0.3, 0.2);
+        const frameMat = new THREE.MeshStandardMaterial({
+            color: 0x0c1e34,
+            metalness: 0.9,
+            roughness: 0.1
+        });
+        const frame = new THREE.Mesh(frameGeo, frameMat);
+        frame.position.set(0, 0, -0.11);
+        group.add(frame);
+
+        // Neon Edge Bevels
+        const edgeGeo = new THREE.BoxGeometry(width + 0.4, height + 0.4, 0.05);
+        const edgeMat = new THREE.MeshBasicMaterial({ color: emissiveColor, wireframe: true });
+        const edge = new THREE.Mesh(edgeGeo, edgeMat);
+        edge.position.set(0, 0, 0.01);
+        group.add(edge);
+
+        this.zonesGroup.add(group);
+        return group;
+    }
+
     buildFoyer() {
         this.createRoomFloor(0, 0, 0x070d1a, 22, 22);
         
-        // Welcome Desk
+        // Welcome Desk / Orientation Terminal
         const deskGeo = new THREE.BoxGeometry(4, 1.2, 1.5);
         const deskMat = new THREE.MeshStandardMaterial({ color: 0x112240, roughness: 0.2 });
         const desk = new THREE.Mesh(deskGeo, deskMat);
         desk.position.set(0, 0.6, -4);
-        desk.userData = { type: 'zoneInfo', zone: 'foyer' };
+        desk.userData = { type: 'zoneInfo', zone: 'foyer', interactive: true };
         this.zonesGroup.add(desk);
         this.interactiveObjects.push(desk);
+
+        // Foyer Sovereign Obelisk Totem
+        const obeliskGeo = new THREE.BoxGeometry(1.8, 4.5, 1.8);
+        const obeliskMat = new THREE.MeshStandardMaterial({
+            map: this.textures.foyerTotem,
+            roughness: 0.3,
+            metalness: 0.6,
+            emissive: 0x00ffff,
+            emissiveIntensity: 0.2
+        });
+        const obelisk = new THREE.Mesh(obeliskGeo, obeliskMat);
+        obelisk.position.set(-6.5, 2.25, 0);
+        obelisk.userData = { type: 'sovereignAsset', assetId: 'foyerTotem', interactive: true };
+        this.zonesGroup.add(obelisk);
+        this.interactiveObjects.push(obelisk);
 
         // Neon Archway
         const archGeo = new THREE.TorusGeometry(6, 0.15, 16, 100, Math.PI);
@@ -61,40 +131,51 @@ export class ThemeParkZones {
     }
 
     buildHalls() {
-        // Hall I (Chapters 1 & 2)
+        // Hall I (Chapters 1 & 2 Gallery)
         this.createRoomFloor(0, -25, 0x0b132b, 18, 30);
-        for (let i = 0; i < 2; i++) {
-            const paneGeo = new THREE.BoxGeometry(4, 3, 0.2);
-            const paneMat = new THREE.MeshStandardMaterial({ color: 0x172a45, emissive: 0x004466, emissiveIntensity: 0.4 });
-            const pane = new THREE.Mesh(paneGeo, paneMat);
-            pane.position.set(i === 0 ? -5 : 5, 2.5, -20 - (i * 8));
-            pane.userData = { type: 'chapter', id: i === 0 ? 'ch1' : 'ch2' };
-            this.zonesGroup.add(pane);
-            this.interactiveObjects.push(pane);
-        }
+        
+        // Ch1 "The Origin" Anamorphic Still (Left Wall)
+        this.createGalleryDisplayPane(-5.8, 2.8, -20, Math.PI / 6, this.textures.ch1, 'ch1', 0x00ffff, 5.2, 2.6);
 
-        // Hall II (Chapters 3 & 4)
+        // Ch2 "Kinetic Synthesis" Lotus Still (Right Wall)
+        this.createGalleryDisplayPane(5.8, 2.8, -28, -Math.PI / 6, this.textures.ch2, 'ch2', 0xff00aa, 5.2, 2.6);
+
+        // Hall II (Chapters 3 & Dragon Totem Gallery)
         this.createRoomFloor(0, -55, 0x091428, 18, 30);
-        for (let i = 0; i < 2; i++) {
-            const paneGeo = new THREE.BoxGeometry(4, 3, 0.2);
-            const paneMat = new THREE.MeshStandardMaterial({ color: 0x172a45, emissive: 0x004466, emissiveIntensity: 0.4 });
-            const pane = new THREE.Mesh(paneGeo, paneMat);
-            pane.position.set(i === 0 ? -5 : 5, 2.5, -50 - (i * 8));
-            pane.userData = { type: 'chapter', id: i === 0 ? 'ch3' : 'ch4' };
-            this.zonesGroup.add(pane);
-            this.interactiveObjects.push(pane);
-        }
+
+        // Ch3 "Quantum Horizon" Vault Keyframe (Left Wall)
+        this.createGalleryDisplayPane(-5.8, 2.8, -50, Math.PI / 6, this.textures.ch3, 'ch3', 0xffaa00, 5.2, 2.6);
+
+        // Dragon 9 Totem Showcase (Right Wall)
+        const totemGeo = new THREE.BoxGeometry(2, 4.8, 2);
+        const totemMat = new THREE.MeshStandardMaterial({
+            map: this.textures.dragonTotem,
+            roughness: 0.3,
+            metalness: 0.7,
+            emissive: 0x00ffcc,
+            emissiveIntensity: 0.3
+        });
+        const totem = new THREE.Mesh(totemGeo, totemMat);
+        totem.position.set(5.8, 2.4, -58);
+        totem.userData = { type: 'sovereignAsset', assetId: 'dragonTotem', interactive: true };
+        this.zonesGroup.add(totem);
+        this.interactiveObjects.push(totem);
     }
 
     buildLotusNexus() {
         this.createRoomFloor(30, -25, 0x0d0221, 24, 24);
 
-        // Interactive Zone Information Pillar
-        const pillarGeo = new THREE.CylinderGeometry(0.8, 1, 2, 16);
-        const pillarMat = new THREE.MeshStandardMaterial({ color: 0x3b0764, metalness: 0.7 });
+        // Interactive Zone Information Pillar with Lotus Texture
+        const pillarGeo = new THREE.CylinderGeometry(0.9, 1.1, 2.2, 16);
+        const pillarMat = new THREE.MeshStandardMaterial({
+            map: this.textures.lotusNexus,
+            color: 0xaa2288,
+            metalness: 0.7,
+            roughness: 0.2
+        });
         const pillar = new THREE.Mesh(pillarGeo, pillarMat);
-        pillar.position.set(30, 1, -20);
-        pillar.userData = { type: 'zoneInfo', zone: 'nexus' };
+        pillar.position.set(30, 1.1, -20);
+        pillar.userData = { type: 'sovereignAsset', assetId: 'ch2', interactive: true };
         this.zonesGroup.add(pillar);
         this.interactiveObjects.push(pillar);
 
@@ -136,7 +217,7 @@ export class ThemeParkZones {
         const tablet = new THREE.Mesh(tabGeo, tabMat);
         tablet.position.set(-30, 2.5, -25);
         tablet.rotation.x = -0.3;
-        tablet.userData = { type: 'zoneInfo', zone: 'lounge' };
+        tablet.userData = { type: 'zoneInfo', zone: 'lounge', interactive: true };
         this.zonesGroup.add(tablet);
         this.interactiveObjects.push(tablet);
     }
@@ -149,7 +230,7 @@ export class ThemeParkZones {
         const ramp = new THREE.Mesh(rampGeo, rampMat);
         ramp.position.set(30, 0.75, -55);
         ramp.rotation.y = 0.5;
-        ramp.userData = { type: 'zoneInfo', zone: 'action' };
+        ramp.userData = { type: 'zoneInfo', zone: 'action', interactive: true };
         this.zonesGroup.add(ramp);
         this.interactiveObjects.push(ramp);
     }
@@ -161,7 +242,7 @@ export class ThemeParkZones {
         const poolMat = new THREE.MeshStandardMaterial({ color: 0x00ffff, transparent: true, opacity: 0.7, roughness: 0.1 });
         const pool = new THREE.Mesh(poolGeo, poolMat);
         pool.position.set(-30, 0.25, -55);
-        pool.userData = { type: 'zoneInfo', zone: 'water' };
+        pool.userData = { type: 'zoneInfo', zone: 'water', interactive: true };
         this.zonesGroup.add(pool);
         this.interactiveObjects.push(pool);
     }
@@ -173,7 +254,7 @@ export class ThemeParkZones {
         const consoleMat = new THREE.MeshStandardMaterial({ color: 0x374151, metalness: 0.8 });
         const consoleMesh = new THREE.Mesh(consoleGeo, consoleMat);
         consoleMesh.position.set(0, 0.6, -80);
-        consoleMesh.userData = { type: 'pipeline' };
+        consoleMesh.userData = { type: 'pipeline', interactive: true };
         this.zonesGroup.add(consoleMesh);
         this.interactiveObjects.push(consoleMesh);
     }
@@ -181,23 +262,31 @@ export class ThemeParkZones {
     buildVault() {
         this.createRoomFloor(0, -105, 0x18181b, 22, 22);
 
-        const pedGeo = new THREE.CylinderGeometry(1.5, 1.8, 1.5, 32);
-        const pedMat = new THREE.MeshStandardMaterial({ color: 0x713f12, metalness: 0.8, roughness: 0.2 });
+        // Vault Relic Pedestal
+        const pedGeo = new THREE.CylinderGeometry(1.6, 2.0, 1.6, 32);
+        const pedMat = new THREE.MeshStandardMaterial({
+            map: this.textures.vaultRelic,
+            roughness: 0.3,
+            metalness: 0.8
+        });
         const pedestal = new THREE.Mesh(pedGeo, pedMat);
-        pedestal.position.set(0, 0.75, -105);
+        pedestal.position.set(0, 0.8, -105);
+        pedestal.userData = { type: 'sovereignAsset', assetId: 'ch3', interactive: true };
         this.zonesGroup.add(pedestal);
+        this.interactiveObjects.push(pedestal);
 
-        const bookGeo = new THREE.BoxGeometry(1.6, 2.2, 0.4);
+        // Central Holographic Book with License Emblem Cover
+        const bookGeo = new THREE.BoxGeometry(1.8, 2.4, 0.45);
         const bookMat = new THREE.MeshStandardMaterial({
-            color: 0xf59e0b,
+            map: this.textures.license,
             emissive: 0xd97706,
-            emissiveIntensity: 0.8,
-            metalness: 0.5,
+            emissiveIntensity: 0.6,
+            metalness: 0.6,
             roughness: 0.2
         });
         this.centralBook = new THREE.Mesh(bookGeo, bookMat);
-        this.centralBook.position.set(0, 2.3, -105);
-        this.centralBook.userData = { type: 'vaultBook' };
+        this.centralBook.position.set(0, 2.4, -105);
+        this.centralBook.userData = { type: 'sovereignAsset', assetId: 'license', interactive: true };
         this.zonesGroup.add(this.centralBook);
         this.interactiveObjects.push(this.centralBook);
     }
@@ -208,7 +297,7 @@ export class ThemeParkZones {
         }
         if (this.centralBook) {
             this.centralBook.rotation.y += delta * 0.8;
-            this.centralBook.position.y = 2.3 + Math.sin(Date.now() * 0.003) * 0.15;
+            this.centralBook.position.y = 2.4 + Math.sin(Date.now() * 0.003) * 0.15;
         }
     }
 }

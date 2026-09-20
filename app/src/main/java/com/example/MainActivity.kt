@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
             )
             setLayerType(View.LAYER_TYPE_SOFTWARE, null)
             setBackgroundColor(android.graphics.Color.BLACK)
+            clearCache(true)
             addJavascriptInterface(AndroidBridge(true), "AndroidBridge")
 
             settings.apply {

@@ -2,7 +2,10 @@ class AudioEngine {
     constructor() {
         this.ctx = null;
         this.masterGain = null;
+        this.analyser = null;
         this.oscillators = [];
+        this.currentAudioElement = null;
+        this.currentSolfeggioFreq = 432;
         this.isPlaying = false;
         this.isMuted = false;
         this.defaultVolume = 0.15;
@@ -13,32 +16,57 @@ class AudioEngine {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         this.ctx = new AudioContext();
 
+        // Master Gain
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this.isMuted ? 0 : this.defaultVolume; // Soft ambient volume
-        this.masterGain.connect(this.ctx.destination);
+        this.masterGain.gain.value = this.isMuted ? 0 : this.defaultVolume;
+
+        // Analyser Node for Live Waveform & Spectrum Visualization
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 256;
+        this.analyser.smoothingTimeConstant = 0.8;
+
+        this.masterGain.connect(this.analyser);
+        this.analyser.connect(this.ctx.destination);
+    }
+
+    getWaveformData() {
+        if (!this.analyser) return new Uint8Array(64).fill(128);
+        const dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+        this.analyser.getByteTimeDomainData(dataArray);
+        return dataArray;
     }
 
     startAmbientNexus() {
-        if (this.isPlaying) return;
-        this.init();
+        this.playSolfeggioTuning(432);
+    }
 
+    playSolfeggioTuning(baseFreq = 432) {
+        this.init();
         if (this.ctx.state === 'suspended') {
             this.ctx.resume();
         }
+        this.stopAllSynthesizers();
 
-        // 432Hz Base Root & Harmonic intervals for meditative synch
-        // Root: 432 Hz, Perfect Fifth: 648 Hz, Octave: 864 Hz
-        const frequencies = [108, 216, 432, 648, 864];
+        this.currentSolfeggioFreq = baseFreq;
 
-        frequencies.forEach((freq, index) => {
+        // Harmonic series relative to base frequency:
+        // Sub-octave (/2), Base root (*1), Fifth (*1.5), Octave (*2)
+        const harmonics = [
+            { freq: baseFreq * 0.5, type: 'sine', gainVal: 0.04 },
+            { freq: baseFreq, type: 'sine', gainVal: 0.06 },
+            { freq: baseFreq * 1.5, type: 'triangle', gainVal: 0.02 },
+            { freq: baseFreq * 2.0, type: 'sine', gainVal: 0.015 }
+        ];
+
+        harmonics.forEach(({ freq, type, gainVal }) => {
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
 
-            osc.type = index % 2 === 0 ? 'sine' : 'triangle';
+            osc.type = type;
             osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
 
-            // Gentle LFO-like modulation envelope
-            gain.gain.setValueAtTime(0.02 / (index + 1), this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(gainVal, this.ctx.currentTime + 1.2);
 
             osc.connect(gain);
             gain.connect(this.masterGain);
@@ -48,25 +76,57 @@ class AudioEngine {
         });
 
         this.isPlaying = true;
-
-        // Apply current volume based on mute state
-        if (this.masterGain && this.ctx) {
+        if (this.masterGain) {
             this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.defaultVolume, this.ctx.currentTime);
         }
     }
 
-    stopAmbientNexus() {
-        if (!this.isPlaying) return;
+    stopAllSynthesizers() {
         this.oscillators.forEach(item => {
             try {
-                item.osc.stop();
-                item.osc.disconnect();
+                item.gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.3);
+                setTimeout(() => {
+                    item.osc.stop();
+                    item.osc.disconnect();
+                }, 350);
             } catch (e) {
-                // Ignore if already stopped
+                // Ignore if stopped
             }
         });
         this.oscillators = [];
         this.isPlaying = false;
+    }
+
+    stopAmbientNexus() {
+        this.stopAllSynthesizers();
+        this.stopCurrentAudio();
+    }
+
+    playAudioFile(filePath, loop = false) {
+        this.stopCurrentAudio();
+        try {
+            const audio = new Audio(filePath);
+            audio.loop = loop;
+            audio.volume = this.isMuted ? 0 : this.defaultVolume * 1.5;
+            audio.play().catch(() => {
+                // Audio autoplay might require gesture
+            });
+            this.currentAudioElement = audio;
+            return audio;
+        } catch (e) {
+            console.warn('Audio playback not supported for file:', filePath);
+            return null;
+        }
+    }
+
+    stopCurrentAudio() {
+        if (this.currentAudioElement) {
+            try {
+                this.currentAudioElement.pause();
+                this.currentAudioElement.currentTime = 0;
+            } catch (e) {}
+            this.currentAudioElement = null;
+        }
     }
 
     setVolume(level) {
@@ -81,7 +141,10 @@ class AudioEngine {
             this.isMuted = true;
         }
         if (this.masterGain && this.ctx) {
-            this.masterGain.gain.setValueAtTime(clamped, this.ctx.currentTime);
+            this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : clamped, this.ctx.currentTime);
+        }
+        if (this.currentAudioElement) {
+            this.currentAudioElement.volume = this.isMuted ? 0 : Math.min(1, this.defaultVolume * 1.5);
         }
     }
 
@@ -99,6 +162,9 @@ class AudioEngine {
         if (this.masterGain && this.ctx) {
             this.masterGain.gain.setValueAtTime(0, this.ctx.currentTime);
         }
+        if (this.currentAudioElement) {
+            this.currentAudioElement.volume = 0;
+        }
     }
 
     unmute() {
@@ -108,6 +174,9 @@ class AudioEngine {
         }
         if (this.masterGain && this.ctx) {
             this.masterGain.gain.setValueAtTime(this.defaultVolume, this.ctx.currentTime);
+        }
+        if (this.currentAudioElement) {
+            this.currentAudioElement.volume = Math.min(1, this.defaultVolume * 1.5);
         }
     }
 }

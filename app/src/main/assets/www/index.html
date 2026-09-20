@@ -6,6 +6,22 @@
     <title>Fluid Motion Gallery</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐉</text></svg>">
     <link rel="stylesheet" href="css/style.css">
+    <script>
+        // Guard immediately before any module or library executes
+        (function() {
+            try {
+                window.WebGLRenderingContext = undefined;
+                window.WebGL2RenderingContext = undefined;
+                const origGetContext = HTMLCanvasElement.prototype.getContext;
+                HTMLCanvasElement.prototype.getContext = function(type, attributes) {
+                    if (type === 'webgl' || type === 'experimental-webgl' || type === 'webgl2') {
+                        return null;
+                    }
+                    return origGetContext.apply(this, arguments);
+                };
+            } catch(e) {}
+        })();
+    </script>
     <!-- Local Three.js and OrbitControls modules for reliable offline loading -->
     <script type="importmap">
         {
@@ -33,15 +49,28 @@
         </div>
 
         <div id="top-bar">
+            <button id="assets-toggle" title="Explore Sovereign Asset Deck">💎 Sovereign Assets</button>
             <button id="audio-toggle" title="Mute / Unmute Audio">🔊 Mute</button>
             <button id="performance-toggle" title="Toggle High Quality">HQ</button>
             <button id="lang-toggle">EN / JP</button>
         </div>
 
-        <div id="nav-menu">
-            <button class="nav-btn" data-room="foyer">Lobby</button>
-            <button class="nav-btn" data-room="nexus">Lotus</button>
-            <button class="nav-btn" data-room="vault">Vault</button>
+        <div id="nav-dropdown-container">
+            <button id="nav-dropdown-toggle" aria-expanded="false" aria-label="Toggle Room Menu">
+                <span id="nav-current-label">🏛️ Foyer</span>
+                <span id="nav-chevron">▾</span>
+            </button>
+            <div id="nav-menu" class="collapsed">
+                <button class="nav-btn active" data-room="foyer">🏛️ Foyer</button>
+                <button class="nav-btn" data-room="hall1">📜 Hall I</button>
+                <button class="nav-btn" data-room="hall2">🌐 Hall II</button>
+                <button class="nav-btn" data-room="nexus">🌸 Lotus</button>
+                <button class="nav-btn" data-room="lounge">🛋️ Lounge</button>
+                <button class="nav-btn" data-room="action">⚡ Action</button>
+                <button class="nav-btn" data-room="water">🌊 Water</button>
+                <button class="nav-btn" data-room="pipeline">💾 Pipeline</button>
+                <button class="nav-btn" data-room="vault">💎 Vault</button>
+            </div>
         </div>
 
         <div id="interaction-prompt" class="hidden">
@@ -50,6 +79,274 @@
 
         <div id="zone-label" class="hidden">
             <h2 id="zone-name"></h2>
+        </div>
+    </div>
+
+    <!-- Sovereign Assets Deck & Modal Overlay -->
+    <div id="sovereign-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sovereign-modal-title">
+        <div class="sovereign-deck-container">
+            <header class="deck-header">
+                <div class="deck-header-left">
+                    <div class="sovereign-badge">SOVEREIGN CORE</div>
+                    <h2 id="sovereign-modal-title">💎 Sovereign Asset Manifest</h2>
+                </div>
+                <div class="deck-header-right">
+                    <div class="mesh-status-indicator">
+                        <span class="pulse-dot"></span>
+                        <span class="status-label">antiX MESH #09: ONLINE</span>
+                    </div>
+                    <button id="sovereign-modal-close" class="deck-close-btn" aria-label="Close Sovereign Deck">✕</button>
+                </div>
+            </header>
+
+            <nav class="deck-nav-tabs">
+                <button class="deck-tab-btn active" data-tab="visuals">🖼️ Visual Keyframes</button>
+                <button class="deck-tab-btn" data-tab="audio">🎵 Frequency & Audio</button>
+                <button class="deck-tab-btn" data-tab="dragon">🐉 Dragon 9 Companion</button>
+                <button class="deck-tab-btn" data-tab="telemetry">🌐 Sovereign Mesh</button>
+            </nav>
+
+            <div class="deck-body">
+                <!-- TAB 1: VISUAL KEYFRAMES -->
+                <section id="tab-visuals" class="deck-tab-content active">
+                    <div class="asset-grid">
+                        <article class="asset-card">
+                            <div class="asset-preview-container widescreen">
+                                <img src="assets/ch1_hero_origin_anamorphic.png" alt="Chapter 1: The Origin Anamorphic Keyframe" class="asset-img" loading="lazy">
+                                <span class="aspect-badge">2.39:1 ANAMORPHIC</span>
+                            </div>
+                            <div class="asset-info">
+                                <div class="asset-header-row">
+                                    <span class="chapter-tag">CH 01 • FOYER</span>
+                                    <span class="res-tag">1920 × 804</span>
+                                </div>
+                                <h3 class="asset-title">The Origin — Pacific Twilight Observatory</h3>
+                                <p class="asset-desc">Bioluminescent cyan phytoplankton waves against basalt coastline with perched cybernetic dragon silhouette.</p>
+                                <div class="telemetry-pills">
+                                    <span class="pill">Arri Alexa Mini LF</span>
+                                    <span class="pill">Cooke Anamorphic 50mm</span>
+                                    <span class="pill">Kodak 5219 Grain</span>
+                                </div>
+                            </div>
+                        </article>
+
+                        <article class="asset-card">
+                            <div class="asset-preview-container widescreen">
+                                <img src="assets/ch2_hero_kinetic_lotus.png" alt="Chapter 2: Kinetic Synthesis Lotus Keyframe" class="asset-img" loading="lazy">
+                                <span class="aspect-badge">2.39:1 ANAMORPHIC</span>
+                            </div>
+                            <div class="asset-info">
+                                <div class="asset-header-row">
+                                    <span class="chapter-tag">CH 02 • LOTUS NEXUS</span>
+                                    <span class="res-tag">1920 × 804</span>
+                                </div>
+                                <h3 class="asset-title">Kinetic Synthesis — Holographic Lotus</h3>
+                                <p class="asset-desc">Rotating neon pink and cyan plasma rings above wet obsidian floor with procedural harmonic ripples.</p>
+                                <div class="telemetry-pills">
+                                    <span class="pill">528Hz Harmonic Render</span>
+                                    <span class="pill">Bloom Mask Pass</span>
+                                    <span class="pill">Iridescent Normal</span>
+                                </div>
+                            </div>
+                        </article>
+
+                        <article class="asset-card">
+                            <div class="asset-preview-container widescreen">
+                                <img src="assets/ch3_hero_vault_pedestal.png" alt="Chapter 3: Quantum Horizon Vault Keyframe" class="asset-img" loading="lazy">
+                                <span class="aspect-badge">2.39:1 ANAMORPHIC</span>
+                            </div>
+                            <div class="asset-info">
+                                <div class="asset-header-row">
+                                    <span class="chapter-tag">CH 03 • THE VAULT</span>
+                                    <span class="res-tag">1920 × 804</span>
+                                </div>
+                                <h3 class="asset-title">Quantum Horizon — Keys to the Book</h3>
+                                <p class="asset-desc">Hovering golden holographic cryptographic tome above anti-gravity pedestal with volumetric amber god-rays.</p>
+                                <div class="telemetry-pills">
+                                    <span class="pill">639Hz Solfeggio</span>
+                                    <span class="pill">Volumetric God-Rays</span>
+                                    <span class="pill">Metallic PBR</span>
+                                </div>
+                            </div>
+                        </article>
+
+                        <article class="asset-card">
+                            <div class="asset-preview-container square">
+                                <img src="assets/ch3_license_emblem.png" alt="Cryptographic Sovereign License Emblem" class="asset-img" loading="lazy">
+                                <span class="aspect-badge">1:1 CRYPTO SEAL</span>
+                            </div>
+                            <div class="asset-info">
+                                <div class="asset-header-row">
+                                    <span class="chapter-tag">SECURITY EMBLEM</span>
+                                    <span class="res-tag">512 × 512</span>
+                                </div>
+                                <h3 class="asset-title">Sovereign Protocol License Seal</h3>
+                                <p class="asset-desc">Vector cryptographic golden seal with embedded dragon eye emblem and sovereign mesh blockchain runes.</p>
+                                <div class="telemetry-pills">
+                                    <span class="pill">SHA-256 Verified</span>
+                                    <span class="pill">Zero Cloud Lock-in</span>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- TAB 2: FREQUENCY & AUDIO -->
+                <section id="tab-audio" class="deck-tab-content">
+                    <div class="audio-dashboard">
+                        <div class="oscilloscope-container">
+                            <div class="oscilloscope-header">
+                                <span class="freq-meter-label">LIVE HARMONIC OSCILLOSCOPE SPECTRUM</span>
+                                <span id="current-tuning-display" class="freq-tuning-badge">432 Hz — UNIVERSAL BASELINE</span>
+                            </div>
+                            <canvas id="oscilloscope-canvas" width="600" height="120"></canvas>
+                        </div>
+
+                        <div class="frequency-controls-section">
+                            <h4 class="section-subtitle">Solfeggio Harmonic Tuning Matrix</h4>
+                            <div class="solfeggio-btn-grid">
+                                <button class="solfeggio-btn" data-freq="174" data-title="174 Hz — Grounding Baseline">
+                                    <span class="freq-val">174 Hz</span>
+                                    <span class="freq-desc">Grounding & Relief</span>
+                                </button>
+                                <button class="solfeggio-btn active" data-freq="432" data-title="432 Hz — Universal Baseline">
+                                    <span class="freq-val">432 Hz</span>
+                                    <span class="freq-desc">Universal Harmonic</span>
+                                </button>
+                                <button class="solfeggio-btn" data-freq="528" data-title="528 Hz — DNA Transformation">
+                                    <span class="freq-val">528 Hz</span>
+                                    <span class="freq-desc">Transformation & DNA</span>
+                                </button>
+                                <button class="solfeggio-btn" data-freq="639" data-title="639 Hz — Sovereign Connection">
+                                    <span class="freq-val">639 Hz</span>
+                                    <span class="freq-desc">Harmonic Connection</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="narration-section">
+                            <h4 class="section-subtitle">ElevenLabs Multilingual Sovereign Narrations</h4>
+                            <div class="narration-list">
+                                <div class="narration-card">
+                                    <div class="narration-meta">
+                                        <span class="pill">CH 01</span>
+                                        <strong>The Threshold of Fluid Motion</strong>
+                                        <button class="play-narration-btn" data-audio="assets/ch1_narration_en.mp3" data-chapter="ch1">▶ Play Audio</button>
+                                    </div>
+                                    <blockquote class="narration-quote">"Before the architecture crystallized, there was only fluid motion. An untamed sea of frequency where consciousness first learned to ripple."</blockquote>
+                                </div>
+
+                                <div class="narration-card">
+                                    <div class="narration-meta">
+                                        <span class="pill">CH 02</span>
+                                        <strong>The Lotus Resonance</strong>
+                                        <button class="play-narration-btn" data-audio="assets/ch2_narration_en.mp3" data-chapter="ch2">▶ Play Audio</button>
+                                    </div>
+                                    <blockquote class="narration-quote">"In the Lotus Nexus, sound and form become interchangeable. Touch the frequency; let the resonance untangle static reasoning."</blockquote>
+                                </div>
+
+                                <div class="narration-card">
+                                    <div class="narration-meta">
+                                        <span class="pill">CH 03</span>
+                                        <strong>The Sovereign Vault Key</strong>
+                                        <button class="play-narration-btn" data-audio="assets/ch3_narration_en.mp3" data-chapter="ch3">▶ Play Audio</button>
+                                    </div>
+                                    <blockquote class="narration-quote">"The Vault guards the immutable key. Here, access is not leased from distant corporate clouds—it is anchored on sovereign nodes."</blockquote>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: DRAGON 9 COMPANION -->
+                <section id="tab-dragon" class="deck-tab-content">
+                    <div class="dragon-companion-panel">
+                        <div class="dragon-viewport-card">
+                            <div class="dragon-canvas-wrapper">
+                                <canvas id="dragon-sprite-canvas" width="160" height="160"></canvas>
+                            </div>
+                            <div class="dragon-anim-controls">
+                                <span class="anim-label">SPRITE STATE:</span>
+                                <div class="anim-btn-group">
+                                    <button class="anim-state-btn active" data-anim="idle">Idle</button>
+                                    <button class="anim-state-btn" data-anim="crawl">Crawl</button>
+                                    <button class="anim-state-btn" data-anim="spit_plasma">Spit Plasma</button>
+                                    <button class="anim-state-btn" data-anim="celebrate">Celebrate</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="plasma-specs-card">
+                            <h4 class="section-subtitle">Procedural Plasma Engine Parameters</h4>
+                            <div class="specs-table">
+                                <div class="spec-row">
+                                    <span class="spec-key">Emitter Blend Mode:</span>
+                                    <span class="spec-val highlight">AdditiveBlending (GL_ONE)</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-key">Max Particle Pool:</span>
+                                    <span class="spec-val">128 Particles</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-key">Plasma Core Temperature:</span>
+                                    <span class="spec-val">#ffffff Core / #00ffff Rim</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-key">Turbulence Noise Freq:</span>
+                                    <span class="spec-val">0.15 Simplex Noise</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-key">Tracking Damping:</span>
+                                    <span class="spec-val">0.08 Dynamic Lerp</span>
+                                </div>
+                            </div>
+
+                            <div class="logic-arena-box">
+                                <div class="arena-header">
+                                    <span>⚔️ RUTHLESS LOGIC ARENA</span>
+                                    <span class="pill-red">Socratic Scanner Active</span>
+                                </div>
+                                <p class="arena-text">Fallacy Scanner loaded: Ad Hominem, Strawman, False Dilemma, Circular Reasoning. Ready for philosophical premise stress-testing.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 4: SOVEREIGN MESH TELEMETRY -->
+                <section id="tab-telemetry" class="deck-tab-content">
+                    <div class="telemetry-dashboard">
+                        <div class="node-cards-grid">
+                            <div class="node-card online">
+                                <div class="node-card-header">
+                                    <span class="node-name">NODE #09 (LOCAL MESH)</span>
+                                    <span class="node-badge">ACTIVE</span>
+                                </div>
+                                <div class="node-detail">OS: antiX Linux Sovereign Daemon</div>
+                                <div class="node-detail">Latency: 0.42 ms</div>
+                                <div class="node-detail">Storage: 100% Local / Zero-Cloud</div>
+                            </div>
+
+                            <div class="node-card online">
+                                <div class="node-card-header">
+                                    <span class="node-name">CLOUDFLARE ZERO-TRUST</span>
+                                    <span class="node-badge">ENCRYPTED</span>
+                                </div>
+                                <div class="node-detail">Protocol: Post-Quantum WireGuard</div>
+                                <div class="node-detail">HMAC Alg: SHA-256 Verified</div>
+                                <div class="node-detail">Telemetry: Disabled (Sovereign)</div>
+                            </div>
+                        </div>
+
+                        <div class="manifest-raw-container">
+                            <div class="manifest-header-bar">
+                                <span>📜 MANIFEST.JSON SCHEMATIC</span>
+                                <button id="copy-manifest-btn" class="copy-btn">📋 Copy Manifest</button>
+                            </div>
+                            <pre id="manifest-pre-code" class="manifest-code-block"><code>Loading Sovereign Manifest...</code></pre>
+                        </div>
+                    </div>
+                </section>
+            </div>
         </div>
     </div>
 

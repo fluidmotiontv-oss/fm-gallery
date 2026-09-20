@@ -103,7 +103,8 @@ export const ebookData = {
             audio_unmuted: "🔊 Mute",
             audio_muted: "🔇 Unmute",
             hq_mode: "HQ",
-            perf_mode: "Perf"
+            perf_mode: "Perf",
+            sovereign_assets: "💎 Sovereign Assets"
         },
         jp: {
             appTitle: "未来の流動的運動ギャラリー",
@@ -132,7 +133,8 @@ export const ebookData = {
             audio_unmuted: "🔊 消音",
             audio_muted: "🔇 再生",
             hq_mode: "高画質",
-            perf_mode: "軽量"
+            perf_mode: "軽量",
+            sovereign_assets: "💎 主権資産"
         }
     }
 };

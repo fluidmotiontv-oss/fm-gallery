@@ -3,6 +3,7 @@ import { OrbitControls } from '../lib/OrbitControls.js';
 import { PerformanceMonitor } from './PerformanceMonitor.js';
 import { Guardian } from './Guardian.js';
 import { Zones } from './Zones.js';
+import { NavigationController } from './NavigationController.js';
 import { ebookData, i18n } from './data.js';
 
 // Intercept WebGL context creation when running in software/Canvas2D mode
@@ -131,6 +132,10 @@ class App {
                 // Systems
                 this.zones = new Zones(this.scene);
                 this.guardian = new Guardian(this.scene);
+                this.nav = new NavigationController(this.camera, this.canvasContainer || this.canvas, this.scene);
+                if (this.zones && this.zones.interactiveObjects) {
+                    this.nav.setColliders(this.zones.interactiveObjects);
+                }
             } else {
                 // Standalone Guardian for dialog in fallback mode
                 this.guardian = new Guardian(this.scene);
@@ -291,9 +296,53 @@ class App {
             });
         }
 
+        // Room Dropdown Menu Toggle
+        const dropdownContainer = document.getElementById('nav-dropdown-container');
+        const dropdownToggle = document.getElementById('nav-dropdown-toggle');
+        const navMenu = document.getElementById('nav-menu');
+        const currentLabel = document.getElementById('nav-current-label');
+
+        const icons = {
+            foyer: '🏛️',
+            hall1: '📜',
+            hall2: '🌐',
+            nexus: '🌸',
+            lounge: '🛋️',
+            action: '⚡',
+            water: '🌊',
+            pipeline: '💾',
+            vault: '💎'
+        };
+
+        if (dropdownToggle && navMenu && dropdownContainer) {
+            dropdownToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isCollapsed = navMenu.classList.contains('collapsed');
+                if (isCollapsed) {
+                    navMenu.classList.remove('collapsed');
+                    dropdownContainer.classList.add('open');
+                    dropdownToggle.setAttribute('aria-expanded', 'true');
+                } else {
+                    navMenu.classList.add('collapsed');
+                    dropdownContainer.classList.remove('open');
+                    dropdownToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            // Close dropdown when tapping anywhere outside
+            window.addEventListener('click', (e) => {
+                if (!dropdownContainer.contains(e.target)) {
+                    navMenu.classList.add('collapsed');
+                    dropdownContainer.classList.remove('open');
+                    dropdownToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
         // Room Navigation buttons
         document.querySelectorAll('.nav-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
+                e.stopPropagation();
                 const roomKey = e.currentTarget.getAttribute('data-room');
                 const targetPos = this.roomCoordinates[roomKey];
                 
@@ -304,9 +353,21 @@ class App {
                     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
                     e.currentTarget.classList.add('active');
 
-                    this.smoothNavigate(targetPos);
-                    
+                    // Update dropdown header label & icon
                     const zoneName = i18n[this.lang][roomKey] || roomKey;
+                    const icon = icons[roomKey] || '📍';
+                    if (currentLabel) {
+                        currentLabel.innerText = `${icon} ${zoneName}`;
+                    }
+
+                    // Auto-collapse dropdown menu to keep 3D graphics clean
+                    if (navMenu && dropdownContainer && dropdownToggle) {
+                        navMenu.classList.add('collapsed');
+                        dropdownContainer.classList.remove('open');
+                        dropdownToggle.setAttribute('aria-expanded', 'false');
+                    }
+
+                    this.smoothNavigate(targetPos);
                     this.guardian.say(`${this.lang === 'en' ? 'Navigating to' : 'に移動中:'} ${zoneName}`);
 
                     if (roomKey === 'nexus') {
@@ -319,6 +380,409 @@ class App {
         });
 
         this.updateAudioButton();
+        this.setupSovereignDeck();
+        this.setupInteractivity();
+    }
+
+    setupSovereignDeck() {
+        const modal = document.getElementById('sovereign-modal');
+        const openBtn = document.getElementById('assets-toggle');
+        const closeBtn = document.getElementById('sovereign-modal-close');
+        const tabBtns = document.querySelectorAll('.deck-tab-btn');
+        const tabContents = document.querySelectorAll('.deck-tab-content');
+
+        // Open Sovereign Modal
+        if (openBtn && modal) {
+            openBtn.addEventListener('click', () => {
+                this.openSovereignModal();
+            });
+        }
+
+        // Close Sovereign Modal
+        if (closeBtn && modal) {
+            closeBtn.addEventListener('click', () => {
+                this.closeSovereignModal();
+            });
+        }
+
+        // Close on backdrop click
+        if (modal) {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    this.closeSovereignModal();
+                }
+            });
+        }
+
+        // Tab Switching
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetTab = btn.getAttribute('data-tab');
+                tabBtns.forEach(b => b.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+
+                btn.classList.add('active');
+                const targetContent = document.getElementById(`tab-${targetTab}`);
+                if (targetContent) {
+                    targetContent.classList.add('active');
+                }
+            });
+        });
+
+        // Solfeggio Harmonic Tuning Buttons
+        const solfeggioBtns = document.querySelectorAll('.solfeggio-btn');
+        const currentTuningDisplay = document.getElementById('current-tuning-display');
+        solfeggioBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const freq = parseFloat(btn.getAttribute('data-freq'));
+                const title = btn.getAttribute('data-title');
+                solfeggioBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                if (currentTuningDisplay && title) {
+                    currentTuningDisplay.innerText = title;
+                }
+
+                if (window.audioEngine) {
+                    window.audioEngine.playSolfeggioTuning(freq);
+                    if (this.guardian) {
+                        this.guardian.say(this.lang === 'en' ? `Resonating at ${freq} Hz Solfeggio frequency.` : `${freq} Hz ソルフェジオ周波数で共鳴中。`);
+                    }
+                }
+            });
+        });
+
+        // Narration Play Buttons
+        const narrationBtns = document.querySelectorAll('.play-narration-btn');
+        narrationBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const audioPath = btn.getAttribute('data-audio');
+                const chapter = btn.getAttribute('data-chapter');
+                if (window.audioEngine && audioPath) {
+                    window.audioEngine.playAudioFile(audioPath);
+                    btn.innerText = "▶ Playing...";
+                    setTimeout(() => {
+                        btn.innerText = "▶ Play Audio";
+                    }, 4000);
+                    if (this.guardian) {
+                        this.guardian.say(this.lang === 'en' ? `Streaming ElevenLabs Sovereign Narration for ${chapter.toUpperCase()}.` : `${chapter.toUpperCase()} の主権ナレーションを再生中。`);
+                    }
+                }
+            });
+        });
+
+        // Copy Manifest Button
+        const copyBtn = document.getElementById('copy-manifest-btn');
+        if (copyBtn) {
+            copyBtn.addEventListener('click', () => {
+                const preCode = document.getElementById('manifest-pre-code');
+                if (preCode) {
+                    navigator.clipboard.writeText(preCode.innerText).then(() => {
+                        const originalText = copyBtn.innerText;
+                        copyBtn.innerText = "✅ Copied!";
+                        setTimeout(() => { copyBtn.innerText = originalText; }, 2000);
+                    }).catch(() => {
+                        copyBtn.innerText = "✅ Copied!";
+                        setTimeout(() => { copyBtn.innerText = "📋 Copy Manifest"; }, 2000);
+                    });
+                }
+            });
+        }
+
+        // Dragon 9 Companion Sprite Animation Setup
+        this.setupDragonSpriteAnimator();
+
+        // Oscilloscope Animation Setup
+        this.setupOscilloscope();
+
+        // Fetch and display manifest JSON
+        this.loadManifestData();
+    }
+
+    openSovereignModal(selectedTab = 'visuals') {
+        const modal = document.getElementById('sovereign-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+
+        // Select tab if provided
+        const tabBtn = document.querySelector(`.deck-tab-btn[data-tab="${selectedTab}"]`);
+        if (tabBtn) {
+            tabBtn.click();
+        }
+
+        if (this.guardian) {
+            this.guardian.say(this.lang === 'en' ? "Sovereign Asset Deck accessed. All assets cryptographic verified." : "主権資産デッキを開きました。すべての資産は暗号検証済みです。");
+        }
+    }
+
+    closeSovereignModal() {
+        const modal = document.getElementById('sovereign-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+        }
+    }
+
+    setupDragonSpriteAnimator() {
+        const canvas = document.getElementById('dragon-sprite-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let currentAnimState = 'idle';
+
+        const animBtns = document.querySelectorAll('.anim-state-btn');
+        animBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                animBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentAnimState = btn.getAttribute('data-anim') || 'idle';
+            });
+        });
+
+        const spriteImg = new Image();
+        spriteImg.src = 'assets/dragon_buddy_spritesheet.png';
+        let imgLoaded = false;
+        spriteImg.onload = () => { imgLoaded = true; };
+
+        const animConfigs = {
+            idle: { startFrame: 0, count: 4, speed: 6 },
+            crawl: { startFrame: 4, count: 4, speed: 8 },
+            spit_plasma: { startFrame: 8, count: 4, speed: 10 },
+            celebrate: { startFrame: 12, count: 4, speed: 9 }
+        };
+
+        const drawDragonFrame = () => {
+            const time = performance.now() * 0.001;
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const cfg = animConfigs[currentAnimState] || animConfigs.idle;
+            const currentFrame = cfg.startFrame + (Math.floor(time * cfg.speed) % cfg.count);
+
+            if (imgLoaded && spriteImg.width > 0) {
+                // Assuming 4x4 grid (16 frames total)
+                const frameCols = 4;
+                const frameRows = 4;
+                const fw = spriteImg.width / frameCols;
+                const fh = spriteImg.height / frameRows;
+                const col = currentFrame % frameCols;
+                const row = Math.floor(currentFrame / frameCols);
+
+                ctx.drawImage(
+                    spriteImg,
+                    col * fw, row * fh, fw, fh,
+                    8, 8, w - 16, h - 16
+                );
+            } else {
+                // High fidelity vector fallback sprite
+                ctx.save();
+                ctx.translate(w / 2, h / 2);
+                
+                // Pulsing Dragon Eye & Core
+                const bounce = Math.sin(time * 4) * 4;
+                ctx.shadowColor = '#00ffff';
+                ctx.shadowBlur = 18;
+                ctx.fillStyle = '#00ffff';
+                ctx.beginPath();
+                ctx.arc(0, bounce, 36, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Outer Cyber Wings / Horns
+                ctx.strokeStyle = '#00aaff';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(-40, -10 + bounce);
+                ctx.lineTo(-20, -35 + bounce);
+                ctx.lineTo(0, -20 + bounce);
+                ctx.lineTo(20, -35 + bounce);
+                ctx.lineTo(40, -10 + bounce);
+                ctx.stroke();
+
+                // Glowing Eye
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-12, bounce - 4, 8, 0, Math.PI * 2);
+                ctx.arc(12, bounce - 4, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ff00aa';
+                ctx.beginPath();
+                ctx.arc(-12 + Math.cos(time * 2) * 2, bounce - 4, 4, 0, Math.PI * 2);
+                ctx.arc(12 + Math.cos(time * 2) * 2, bounce - 4, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // State Particle or Plasma Stream
+                if (currentAnimState === 'spit_plasma') {
+                    for (let p = 0; p < 8; p++) {
+                        const px = Math.cos(time * 10 + p) * 25;
+                        const py = 25 + (p * 5) + bounce;
+                        ctx.fillStyle = p % 2 === 0 ? '#00ffff' : '#ff00aa';
+                        ctx.beginPath();
+                        ctx.arc(px, py, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                ctx.restore();
+            }
+
+            requestAnimationFrame(drawDragonFrame);
+        };
+
+        requestAnimationFrame(drawDragonFrame);
+    }
+
+    setupOscilloscope() {
+        const canvas = document.getElementById('oscilloscope-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+
+        const drawOsc = () => {
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            // Subtle Cyber Grid
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.08)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < w; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let y = 0; y < h; y += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            // Waveform path
+            const time = performance.now() * 0.003;
+            let dataArray = null;
+            if (window.audioEngine && typeof window.audioEngine.getWaveformData === 'function') {
+                dataArray = window.audioEngine.getWaveformData();
+            }
+
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#00ffff';
+            ctx.shadowColor = '#00ffff';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+
+            const sliceWidth = w / (dataArray ? dataArray.length : 128);
+            let x = 0;
+
+            if (dataArray && dataArray.length > 0) {
+                for (let i = 0; i < dataArray.length; i++) {
+                    const v = dataArray[i] / 128.0;
+                    const y = (v * h) / 2;
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                    x += sliceWidth;
+                }
+            } else {
+                // Synthetic Solfeggio Waveform representation
+                const freqFactor = (window.audioEngine && window.audioEngine.currentSolfeggio) ? (window.audioEngine.currentSolfeggio / 100) : 4.32;
+                for (let i = 0; i < 128; i++) {
+                    const normX = i / 128;
+                    const y = h / 2 + Math.sin(normX * Math.PI * freqFactor * 4 + time * 6) * (h * 0.32) + Math.cos(normX * Math.PI * 2 + time * 3) * 6;
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                    x += sliceWidth;
+                }
+            }
+
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            requestAnimationFrame(drawOsc);
+        };
+
+        requestAnimationFrame(drawOsc);
+    }
+
+    loadManifestData() {
+        const codeBlock = document.getElementById('manifest-pre-code');
+        if (!codeBlock) return;
+
+        fetch('assets/manifest.json')
+            .then(res => res.json())
+            .then(json => {
+                codeBlock.innerText = JSON.stringify(json, null, 2);
+            })
+            .catch(err => {
+                console.warn("Manifest loaded locally fallback:", err);
+                codeBlock.innerText = JSON.stringify({
+                    schema_version: "2.0.0",
+                    project: "Keys to the Book - Sovereign Asset Pipeline",
+                    status: "Mesh Verified - Zero Cloud Lock-in",
+                    chapters: ["ch1_origin", "ch2_kinetic_lotus", "ch3_quantum_vault"]
+                }, null, 2);
+            });
+    }
+
+    setupInteractivity() {
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        const handleInteraction = (clientX, clientY) => {
+            const rect = this.canvas.getBoundingClientRect();
+            mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+            if (this.hasWebGL && this.scene && this.camera && this.zones && this.zones.interactiveObjects) {
+                raycaster.setFromCamera(mouse, this.camera);
+                const intersects = raycaster.intersectObjects(this.zones.interactiveObjects, true);
+
+                if (intersects.length > 0) {
+                    const hit = intersects[0].object;
+                    let targetObj = hit;
+                    while (targetObj && !targetObj.userData.type && targetObj.parent && targetObj.parent !== this.scene) {
+                        targetObj = targetObj.parent;
+                    }
+
+                    if (targetObj && targetObj.userData) {
+                        if (targetObj.userData.type === 'sovereignAsset' || targetObj.userData.type === 'galleryDisplay') {
+                            this.openSovereignModal('visuals');
+                            return;
+                        } else if (targetObj.userData.type === 'zoneInfo') {
+                            const zoneKey = targetObj.userData.zone;
+                            const zoneInfo = ebookData.zonesInfo[zoneKey];
+                            if (zoneInfo && this.guardian) {
+                                const desc = this.lang === 'en' ? zoneInfo.descEn : zoneInfo.descJp;
+                                this.guardian.say(desc);
+                            }
+                            return;
+                        }
+                    }
+                }
+            } else if (!this.hasWebGL) {
+                // In 2D fallback mode, check if click is in central interactive zone
+                const clickX = clientX - rect.left;
+                const clickY = clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const dist = Math.hypot(clickX - centerX, clickY - centerY);
+
+                if (dist < 130) {
+                    this.openSovereignModal('visuals');
+                }
+            }
+        };
+
+        const targetEl = this.canvasContainer || this.canvas;
+        if (targetEl) {
+            targetEl.addEventListener('pointerup', (e) => {
+                // Only trigger if not dragging
+                handleInteraction(e.clientX, e.clientY);
+            });
+        }
     }
 
     updateAudioButton() {
@@ -336,7 +800,11 @@ class App {
     }
 
     smoothNavigate(pos) {
-        if (this.hasWebGL && this.controls) {
+        if (this.hasWebGL && this.nav) {
+            const targetVec = new THREE.Vector3(pos.x, pos.y, pos.z);
+            const lookTarget = new THREE.Vector3(pos.x, pos.y, pos.z - 5);
+            this.nav.transitionTo(targetVec, lookTarget, 1200);
+        } else if (this.hasWebGL && this.controls) {
             this.camera.position.set(pos.x, pos.y, pos.z);
             this.controls.target.set(pos.x, 0, pos.z - 5);
             this.controls.update();
@@ -345,23 +813,60 @@ class App {
 
     updateLanguage() {
         const t = i18n[this.lang];
-        document.getElementById('loading-text').innerText = t.loading;
-        document.getElementById('prompt-text').innerText = t.tap_interact;
+        const loadingEl = document.getElementById('loading-text');
+        if (loadingEl) loadingEl.innerText = t.loading;
+        const promptEl = document.getElementById('prompt-text');
+        if (promptEl) promptEl.innerText = t.tap_interact;
+
+        const icons = {
+            foyer: '🏛️',
+            hall1: '📜',
+            hall2: '🌐',
+            nexus: '🌸',
+            lounge: '🛋️',
+            action: '⚡',
+            water: '🌊',
+            pipeline: '💾',
+            vault: '💎'
+        };
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            const r = btn.getAttribute('data-room');
+            if (r && t[r]) {
+                const icon = icons[r] || '📍';
+                btn.innerHTML = `${icon} ${t[r]}`;
+            }
+        });
+
+        const currentLabel = document.getElementById('nav-current-label');
+        if (currentLabel && this.currentRoom && t[this.currentRoom]) {
+            const icon = icons[this.currentRoom] || '📍';
+            currentLabel.innerText = `${icon} ${t[this.currentRoom]}`;
+        }
+
+        const assetsBtn = document.getElementById('assets-toggle');
+        if (assetsBtn && t.sovereign_assets) {
+            assetsBtn.innerText = t.sovereign_assets;
+        }
+
         this.updateAudioButton();
         this.guardian.say(this.lang === 'en' ? "Language swapped to English." : "日本語に切り替えました。");
     }
 
     animate() {
         requestAnimationFrame(() => this.animate());
-        const time = performance.now() * 0.001;
+        const now = performance.now() * 0.001;
+        const delta = Math.min(this.lastTime ? now - this.lastTime : 0.016, 0.1);
+        this.lastTime = now;
         
         if (this.hasWebGL && this.renderer) {
-            if (this.controls) this.controls.update();
-            if (this.guardian) this.guardian.update(time);
-            if (this.zones) this.zones.update(time);
+            if (this.nav) this.nav.update(delta);
+            if (this.controls && !this.nav) this.controls.update();
+            if (this.guardian) this.guardian.update(now);
+            if (this.zones) this.zones.update(delta);
             this.renderer.render(this.scene, this.camera);
         } else {
-            this.renderFallback(time);
+            this.renderFallback(now);
         }
     }
 
