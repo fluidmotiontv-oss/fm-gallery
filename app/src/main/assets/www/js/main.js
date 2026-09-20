@@ -5,39 +5,70 @@ import { Guardian } from './Guardian.js';
 import { Zones } from './Zones.js';
 import { ebookData, i18n } from './data.js';
 
+// Intercept WebGL context creation when running in software/Canvas2D mode
+// to prevent Chromium from making low-level DRI/Mesa rendernode queries.
+(function installContextGuard() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const isCanvas2dForced = urlParams.get('renderer') === 'canvas2d' ||
+        urlParams.get('renderer') !== 'webgl' ||
+        (typeof window.AndroidBridge !== 'undefined');
+
+    if (isCanvas2dForced) {
+        const originalGetContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(type, attributes) {
+            if (type === 'webgl' || type === 'experimental-webgl' || type === 'webgl2') {
+                return null;
+            }
+            return originalGetContext.apply(this, arguments);
+        };
+    }
+})();
+
 class App {
     constructor() {
         this.lang = 'en';
         this.currentRoom = 'foyer';
         this.perf = new PerformanceMonitor();
+        this.canvasContainer = null;
+        this.canvas = null;
+        this.ctx2d = null;
+        this.hasWebGL = false;
+        this.renderer = null;
+        this.camera = null;
+        this.scene = null;
+        this.controls = null;
+        this.zones = null;
+        this.guardian = null;
         this.init();
     }
 
     async init() {
+        this.canvasContainer = document.getElementById('canvas-container');
         this.canvas = document.getElementById('webgl-canvas');
-        this.ctx2d = null;
-        this.hasWebGL = false;
 
         // Scene setup
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x050505);
         this.scene.fog = new THREE.FogExp2(0x050505, 0.05);
 
-        // Camera
-        this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        // Perspective Camera
+        const initWidth = this.getViewWidth();
+        const initHeight = this.getViewHeight();
+        this.camera = new THREE.PerspectiveCamera(75, initWidth / initHeight, 0.1, 1000);
         this.camera.position.set(0, 2, 10);
 
         // Check if Canvas 2D fallback is forced (e.g. emulator without hardware DRI rendernode)
         const urlParams = new URLSearchParams(window.location.search);
         const forceCanvas2d = urlParams.get('renderer') === 'canvas2d' ||
+            urlParams.get('renderer') !== 'webgl' ||
             (typeof window.AndroidBridge !== 'undefined' && window.AndroidBridge.isCanvas2dForced && window.AndroidBridge.isCanvas2dForced());
 
         if (forceCanvas2d) {
             console.log("Canvas2D spatial renderer mode enabled (bypassing Mesa DRI probe).");
             this.hasWebGL = false;
             this.renderer = null;
-            this.canvas.width = window.innerWidth;
-            this.canvas.height = window.innerHeight;
+            this.canvas.width = initWidth;
+            this.canvas.height = initHeight;
             this.ctx2d = this.canvas.getContext('2d');
             this.guardian = new Guardian(this.scene);
         } else {
@@ -46,20 +77,21 @@ class App {
             try {
                 this.renderer = new THREE.WebGLRenderer({
                     canvas: this.canvas,
-                    antialias: false,
+                    antialias: perfSettings.antiAliasing ?? false,
                     powerPreference: "default",
                     alpha: false
                 });
-                this.renderer.setSize(window.innerWidth, window.innerHeight);
-                this.renderer.setPixelRatio(perfSettings.pixelRatio);
+                const dpr = Math.min(window.devicePixelRatio || 1, perfSettings.pixelRatio || 2);
+                this.renderer.setPixelRatio(dpr);
+                this.renderer.setSize(initWidth, initHeight, false);
                 this.hasWebGL = true;
-                console.log("WebGLRenderer initialized successfully.");
+                console.log("WebGLRenderer initialized successfully with DPR:", dpr);
             } catch (err) {
                 console.warn("WebGL unavailable; enabling resilient 2D Canvas spatial renderer:", err);
                 this.hasWebGL = false;
                 this.renderer = null;
-                this.canvas.width = window.innerWidth;
-                this.canvas.height = window.innerHeight;
+                this.canvas.width = initWidth;
+                this.canvas.height = initHeight;
                 this.ctx2d = this.canvas.getContext('2d');
             }
 
@@ -75,12 +107,18 @@ class App {
                     this.hasWebGL = true;
                 }, false);
 
-                // Controls
-                this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+                // Mobile-first OrbitControls attached to isolated canvas container
+                const controlTarget = this.canvasContainer || this.canvas;
+                this.controls = new OrbitControls(this.camera, controlTarget);
                 this.controls.enableDamping = true;
+                this.controls.dampingFactor = 0.05;
                 this.controls.maxPolarAngle = Math.PI / 2;
                 this.controls.minDistance = 2;
                 this.controls.maxDistance = 30;
+                this.controls.touches = {
+                    ONE: THREE.TOUCH.ROTATE,
+                    TWO: THREE.TOUCH.DOLLY_PAN
+                };
 
                 // Lighting
                 const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
@@ -101,8 +139,14 @@ class App {
 
         this.roomCoordinates = {
             foyer: { x: 0, y: 2, z: 10 },
-            nexus: { x: 20, y: 2, z: 10 },
-            vault: { x: -20, y: 2, z: 10 }
+            hall1: { x: 0, y: 2.5, z: -15 },
+            hall2: { x: 0, y: 2.5, z: -45 },
+            nexus: { x: 30, y: 2.5, z: -15 },
+            lounge: { x: -30, y: 2.5, z: -15 },
+            action: { x: 30, y: 2.5, z: -45 },
+            water: { x: -30, y: 2.5, z: -45 },
+            pipeline: { x: 0, y: 2.5, z: -70 },
+            vault: { x: 0, y: 2.5, z: -95 }
         };
 
         // Preload low-poly background decorative assets
@@ -119,7 +163,13 @@ class App {
 
         // UI Events
         this.setupUI();
-        
+
+        // Safe Area & Viewport Resize Observers
+        this.setupResizeListeners();
+
+        // Initial measurement sync
+        this.onResize();
+
         // Hide loading screen reliably
         setTimeout(() => {
             const loader = document.getElementById('loading-screen');
@@ -132,8 +182,65 @@ class App {
             }
         }, 800);
 
-        window.addEventListener('resize', () => this.onResize());
         this.animate();
+    }
+
+    getViewWidth() {
+        return (this.canvasContainer && this.canvasContainer.clientWidth > 0)
+            ? this.canvasContainer.clientWidth
+            : (window.innerWidth || document.documentElement.clientWidth || 360);
+    }
+
+    getViewHeight() {
+        return (this.canvasContainer && this.canvasContainer.clientHeight > 0)
+            ? this.canvasContainer.clientHeight
+            : (window.innerHeight || document.documentElement.clientHeight || 640);
+    }
+
+    setupResizeListeners() {
+        const triggerResize = () => {
+            this.onResize();
+            // Handle Android WebView reflow latency on orientation flips
+            requestAnimationFrame(() => this.onResize());
+            setTimeout(() => this.onResize(), 120);
+        };
+
+        window.addEventListener('resize', triggerResize, { passive: true });
+        window.addEventListener('orientationchange', triggerResize, { passive: true });
+
+        if (window.screen && window.screen.orientation) {
+            try {
+                window.screen.orientation.addEventListener('change', triggerResize);
+            } catch (e) {
+                // Older Android WebViews fallback
+            }
+        }
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', triggerResize, { passive: true });
+        }
+    }
+
+    onResize() {
+        const width = this.getViewWidth();
+        const height = this.getViewHeight();
+
+        if (width === 0 || height === 0) return;
+
+        if (this.hasWebGL && this.renderer && this.camera) {
+            // Immediate camera projection update
+            this.camera.aspect = width / height;
+            this.camera.updateProjectionMatrix();
+
+            // Pixel ratio optimization
+            const perfSettings = this.perf ? this.perf.getSettings() : { pixelRatio: 1 };
+            const dpr = Math.min(window.devicePixelRatio || 1, perfSettings.pixelRatio || 2);
+            this.renderer.setPixelRatio(dpr);
+            this.renderer.setSize(width, height, false);
+        } else if (this.canvas) {
+            this.canvas.width = width;
+            this.canvas.height = height;
+        }
     }
 
     setupUI() {
@@ -142,7 +249,6 @@ class App {
         if (audioBtn) {
             audioBtn.addEventListener('click', () => {
                 if (!window.audioEngine) return;
-                // Toggle between 0 and 0.15 volume using window.audioEngine.setVolume
                 const currentVol = window.audioEngine.isMuted ? 0 : (window.audioEngine.defaultVolume ?? 0.15);
                 const nextVol = currentVol > 0 ? 0 : 0.15;
                 window.audioEngine.setVolume(nextVol);
@@ -159,36 +265,50 @@ class App {
             });
         }
 
-        document.getElementById('performance-toggle').addEventListener('click', () => {
-            const settings = this.perf.toggle();
-            this.renderer.setPixelRatio(settings.pixelRatio);
-            document.getElementById('performance-toggle').innerText = this.perf.hq ? 'HQ' : 'Perf';
-        });
+        const perfBtn = document.getElementById('performance-toggle');
+        if (perfBtn) {
+            perfBtn.addEventListener('click', () => {
+                const settings = this.perf.toggle();
+                if (this.renderer) {
+                    this.renderer.setPixelRatio(settings.pixelRatio);
+                }
+                perfBtn.innerText = this.perf.hq ? 'HQ' : 'Perf';
+            });
+        }
 
-        document.getElementById('lang-toggle').addEventListener('click', () => {
-            this.lang = this.lang === 'en' ? 'jp' : 'en';
-            this.updateLanguage();
-        });
+        const langBtn = document.getElementById('lang-toggle');
+        if (langBtn) {
+            langBtn.addEventListener('click', () => {
+                this.lang = this.lang === 'en' ? 'jp' : 'en';
+                this.updateLanguage();
+            });
+        }
 
-        document.getElementById('guardian-close').addEventListener('click', () => {
-            document.getElementById('guardian-bubble').classList.add('hidden');
-        });
+        const guardianClose = document.getElementById('guardian-close');
+        if (guardianClose) {
+            guardianClose.addEventListener('click', () => {
+                document.getElementById('guardian-bubble').classList.add('hidden');
+            });
+        }
 
-        // Room Navigation
+        // Room Navigation buttons
         document.querySelectorAll('.nav-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const roomKey = e.target.getAttribute('data-room');
+                const roomKey = e.currentTarget.getAttribute('data-room');
                 const targetPos = this.roomCoordinates[roomKey];
                 
                 if (targetPos) {
                     this.currentRoom = roomKey;
+
+                    // Update active nav button state
+                    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                    e.currentTarget.classList.add('active');
+
                     this.smoothNavigate(targetPos);
                     
-                    // Guardian dialogue update based on room
                     const zoneName = i18n[this.lang][roomKey] || roomKey;
                     this.guardian.say(`${this.lang === 'en' ? 'Navigating to' : 'に移動中:'} ${zoneName}`);
 
-                    // Trigger 432Hz soundscape when inside Lotus Nexus zone
                     if (roomKey === 'nexus') {
                         window.audioEngine.startAmbientNexus();
                     } else {
@@ -228,19 +348,7 @@ class App {
         document.getElementById('loading-text').innerText = t.loading;
         document.getElementById('prompt-text').innerText = t.tap_interact;
         this.updateAudioButton();
-        // Immediate guardian response in new language
         this.guardian.say(this.lang === 'en' ? "Language swapped to English." : "日本語に切り替えました。");
-    }
-
-    onResize() {
-        if (this.hasWebGL && this.renderer && this.camera) {
-            this.camera.aspect = window.innerWidth / window.innerHeight;
-            this.camera.updateProjectionMatrix();
-            this.renderer.setSize(window.innerWidth, window.innerHeight);
-        } else if (this.canvas) {
-            this.canvas.width = window.innerWidth;
-            this.canvas.height = window.innerHeight;
-        }
     }
 
     animate() {
@@ -260,8 +368,8 @@ class App {
     renderFallback(time) {
         const ctx = this.ctx2d || (this.canvas ? this.canvas.getContext('2d') : null);
         if (!ctx) return;
-        const w = this.canvas.width || window.innerWidth;
-        const h = this.canvas.height || window.innerHeight;
+        const w = this.canvas.width || this.getViewWidth();
+        const h = this.canvas.height || this.getViewHeight();
 
         // Gradient background
         const grad = ctx.createLinearGradient(0, 0, 0, h);
@@ -278,17 +386,15 @@ class App {
         ctx.lineWidth = 1;
         const numLines = 14;
         for (let i = 0; i <= numLines; i++) {
-            const startX = (w / numLines) * i;
+            const x = (w / numLines) * i;
             ctx.beginPath();
-            ctx.moveTo(w * 0.5, horizonY);
-            ctx.lineTo((startX - w * 0.5) * 2.8 + w * 0.5, h);
+            ctx.moveTo(x, h);
+            ctx.lineTo(w * 0.5 + (x - w * 0.5) * 0.15, horizonY);
             ctx.stroke();
         }
 
-        // Horizontal scrolling grid
-        const offset = (time * 35) % 30;
-        for (let y = horizonY + offset; y < h; y += 28 * (1 + (y - horizonY) / 120)) {
-            ctx.strokeStyle = `rgba(0, 255, 230, ${Math.min(0.35, (y - horizonY) / (h - horizonY))})`;
+        for (let i = 1; i <= 6; i++) {
+            const y = horizonY + Math.pow(i / 6, 2) * (h - horizonY);
             ctx.beginPath();
             ctx.moveTo(0, y);
             ctx.lineTo(w, y);

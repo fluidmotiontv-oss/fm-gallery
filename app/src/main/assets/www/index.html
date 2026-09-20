@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Fluid Motion Gallery</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐉</text></svg>">
     <link rel="stylesheet" href="css/style.css">
@@ -22,7 +22,11 @@
         <p id="loading-text">Initializing Dragon 9 Framework...</p>
     </div>
 
-    <div id="ui-overlay">
+    <div id="canvas-container">
+        <canvas id="webgl-canvas"></canvas>
+    </div>
+
+    <div id="hud">
         <div id="guardian-bubble" class="hidden">
             <p id="guardian-text"></p>
             <button id="guardian-close">×</button>
@@ -48,8 +52,6 @@
             <h2 id="zone-name"></h2>
         </div>
     </div>
-
-    <canvas id="webgl-canvas"></canvas>
 
     <script src="js/AudioEngine.js"></script>
     <script type="module" src="js/main.js"></script>
